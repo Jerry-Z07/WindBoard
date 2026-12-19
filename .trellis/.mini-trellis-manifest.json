@@ -58,6 +58,20 @@
     ".trae/skills/mini-trellis-session-insight/references/triggering-patterns.md": "0ca525fb7026a61d805defed52def8defa5e44026c1b858ad5562ee688d29d0c",
     ".trae/skills/mini-trellis-session-insight/SKILL.md": "1ebf62d1b27daf143e6f1e1a53db0aed6b1e5e158bf2a513fb2dc6f53dceee9a",
     ".trae/hooks/session-start.py": "2344b47765bfabd16a869933c8825eac807771019330a51bd3c3e5e3e3ab9764",
-    ".trae/hooks.json": "eaffd470cd8bd63fc61adc3e6d69a306d3338da0b7c13c174ce212ef5c6e12d4"
+    ".trae/hooks.json": "eaffd470cd8bd63fc61adc3e6d69a306d3338da0b7c13c174ce212ef5c6e12d4",
+    ".dsh/skills/mini-trellis-remember/SKILL.md": "f8aa5ffd4902ca6c37ba1cc1ff0427daa00be81702dd224154714613eefa53b8",
+    ".dsh/skills/mini-trellis-update-spec/SKILL.md": "093b8608184e356228944d51697ae40a43dbba60fba44c135dfa9915be316f6b",
+    ".dsh/skills/mini-trellis-session-insight/references/cli-quick-reference.md": "79d3c720c718c082d3b8ea2fd21f2211e232e103ae91fa66e8a5be7bb651855c",
+    ".dsh/skills/mini-trellis-session-insight/references/organize-history.md": "079030eaab37e56250eb67c59dad735985d218093ed3415ea32d639b03900501",
+    ".dsh/skills/mini-trellis-session-insight/references/triggering-patterns.md": "0ca525fb7026a61d805defed52def8defa5e44026c1b858ad5562ee688d29d0c",
+    ".dsh/skills/mini-trellis-session-insight/SKILL.md": "6ea3abdcb6a746edc9bd49db79360c5eb2e56381c096e657a20c4d7ae29ed80b",
+    ".minimax/skills/mini-trellis-remember/SKILL.md": "f8aa5ffd4902ca6c37ba1cc1ff0427daa00be81702dd224154714613eefa53b8",
+    ".minimax/skills/mini-trellis-update-spec/SKILL.md": "093b8608184e356228944d51697ae40a43dbba60fba44c135dfa9915be316f6b",
+    ".minimax/skills/mini-trellis-session-insight/references/cli-quick-reference.md": "79d3c720c718c082d3b8ea2fd21f2211e232e103ae91fa66e8a5be7bb651855c",
+    ".minimax/skills/mini-trellis-session-insight/references/organize-history.md": "079030eaab37e56250eb67c59dad735985d218093ed3415ea32d639b03900501",
+    ".minimax/skills/mini-trellis-session-insight/references/triggering-patterns.md": "0ca525fb7026a61d805defed52def8defa5e44026c1b858ad5562ee688d29d0c",
+    ".minimax/skills/mini-trellis-session-insight/SKILL.md": "9e5733b572a3a92c2947146462989d876852722bf5104dc4a36a1b2b53d598d3",
+    ".minimax/hooks/session-start.py": "2344b47765bfabd16a869933c8825eac807771019330a51bd3c3e5e3e3ab9764",
+    ".minimax/hooks.json": "7aebb5923dfdd1c7d1911606548729abdf37fb47e2b57e8f6d74fee31a651b76"
   }
 }
