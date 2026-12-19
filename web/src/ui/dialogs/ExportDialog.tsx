@@ -21,7 +21,7 @@ import {
   ProgressBar,
   Text,
 } from '@fluentui/react-components'
-import { ArrowExportRegular, Dismiss20Regular } from '@fluentui/react-icons'
+import { ArrowExportRegular, Dismiss20Regular } from '../icons.ts'
 import { useBoardController, useBoardSnapshot, useReminderService, useSettings } from '../../app/hooks.ts'
 import { useI18n, type Translator } from '../../i18n/context.ts'
 import { formatLocalized } from '../../i18n/message.ts'

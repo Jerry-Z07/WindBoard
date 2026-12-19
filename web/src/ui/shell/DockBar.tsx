@@ -31,7 +31,7 @@ import {
   FullScreenMaximizeRegular,
   MoreHorizontalRegular,
   SettingsRegular,
-} from '@fluentui/react-icons'
+} from '../icons.ts'
 import {
   useBoardController,
   useBoardSnapshot,

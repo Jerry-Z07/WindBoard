@@ -4,7 +4,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { DeleteRegular } from '@fluentui/react-icons'
+import { DeleteRegular } from '../icons.ts'
 import { useBoardController, useBoardSnapshot, useSettings } from '../../app/hooks.ts'
 import { PageThumbnail } from '../shell/PageThumbnail.tsx'
 import { useI18n } from '../../i18n/context.ts'

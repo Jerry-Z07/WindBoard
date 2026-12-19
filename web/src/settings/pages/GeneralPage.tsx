@@ -3,7 +3,7 @@
  */
 
 import { Dropdown, Option } from '@fluentui/react-components'
-import { Globe20Regular } from '@fluentui/react-icons'
+import { Globe20Regular } from '../../ui/icons.ts'
 import type { ReactNode } from 'react'
 import { useSettings, useSettingsService } from '../../app/hooks.ts'
 import { useI18n, type Translator } from '../../i18n/context.ts'

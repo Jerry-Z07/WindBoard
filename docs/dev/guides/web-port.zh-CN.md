@@ -334,6 +334,7 @@ CI（`.github/workflows/web.yml`）在 push/PR 时自动跑 `lint` → `typechec
 
 - **行尾 LF、缩进 2 空格**（`web/.editorconfig` 覆盖根配置的 CRLF + 4 空格；根 `.gitattributes` 里 `web/** text eol=lf`）。工具批量写回 CRLF 时要先归一化再提交，否则 `git commit` 会报 "CRLF will be replaced by LF"。
 - **相对 import 带扩展名**（`from './scene.ts'`），与 `allowImportingTsExtensions` 一致。
+- **图标从 `src/ui/icons.ts` 导入**，不要直接 import `@fluentui/react-icons`（oxlint 的 `no-restricted-imports` 会报错）。包根入口会把整个图标包带进 dev 的依赖预打包：实测首屏多加载 44 MB 脚本、渲染进程多占约 130 MB；新增图标在 `icons.ts` 里按官方原子路径 `@fluentui/react-icons/svg/<kebab-name>` 导出。
 - **不使用 default export**，唯一例外是 `src/App.tsx`（`main.tsx` 按入口约定引入）。
 - **领域层不碰浏览器**：`board/**`、`ink/**`、`persistence/**`、`features/**` 的纯计算部分不得 import React、不得访问 `window`/`document`，这是让它们能在 node 环境跑单测的前提。DOM 适配集中在 `canvas/dom-input.ts` 与 `canvas/dom-types.ts`。
 - **测试入口**：`vite.config.ts` 的 `test.include` 只收 `tests/**/*.test.ts` 与 `tests/**/*.test.tsx`；默认 node 环境，组件测试在文件头写 `/** @vitest-environment jsdom */`。断言对象用 `toEqual`（`toBe` 是 `Object.is`，会失败）。

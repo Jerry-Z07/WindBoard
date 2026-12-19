@@ -3,7 +3,7 @@
  * 本组件只负责把按钮摆到锚点下方：锚点取屏幕 DIP 坐标（选择框下沿中心），定位通过 styles/overlay.css 的 CSS transform 完成，不参与画布坐标换算。
  */
 
-import { ArrowUndoRegular, ArrowUpRegular, CopyRegular, DeleteRegular } from '@fluentui/react-icons'
+import { ArrowUndoRegular, ArrowUpRegular, CopyRegular, DeleteRegular } from '../icons.ts'
 import type { ReactNode } from 'react'
 import { FluentProvider } from '@fluentui/react-components'
 import { winuiLightThemeForced } from '../../app/theme.ts'

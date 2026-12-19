@@ -7,7 +7,7 @@ import type { ReactNode, Ref } from 'react'
 
 /** 属性。 */
 export interface DockButtonProps {
-  /** 图标（建议用 `@fluentui/react-icons`，字号 20）；纯文字按钮可省略。 */
+  /** 图标（从 `ui/icons.ts` 导入，字号 20）；纯文字按钮可省略。 */
   readonly icon?: ReactNode
   /** 文字标签；省略时是纯图标按钮（此时 `title` 必填以便无障碍）。 */
   readonly label?: string

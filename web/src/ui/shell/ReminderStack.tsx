@@ -8,7 +8,7 @@ import {
   ErrorCircleRegular,
   InfoRegular,
   WarningRegular,
-} from '@fluentui/react-icons'
+} from '../icons.ts'
 import type { ReactNode } from 'react'
 import { useReminderService, useReminders } from '../../app/hooks.ts'
 import { useI18n } from '../../i18n/context.ts'

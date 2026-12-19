@@ -16,7 +16,7 @@ import {
   MessageBarBody,
   Text,
 } from '@fluentui/react-components'
-import { ArrowImportRegular, Dismiss20Regular, FolderOpenRegular } from '@fluentui/react-icons'
+import { ArrowImportRegular, Dismiss20Regular, FolderOpenRegular } from '../icons.ts'
 import { useBoardController, useReminderService } from '../../app/hooks.ts'
 import { useI18n } from '../../i18n/context.ts'
 import { applyImportedWorkspace, parseWbixForImport } from '../../features/import/wbix-import.ts'

@@ -3,7 +3,7 @@
  */
 
 import { Button, SpinButton, Switch } from '@fluentui/react-components'
-import { Add24Regular, Color20Regular, Delete24Regular, Options20Regular } from '@fluentui/react-icons'
+import { Add24Regular, Color20Regular, Delete24Regular, Options20Regular } from '../../ui/icons.ts'
 import type { ReactNode } from 'react'
 import { useSettings, useSettingsService } from '../../app/hooks.ts'
 import { useI18n } from '../../i18n/context.ts'

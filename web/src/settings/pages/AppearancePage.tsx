@@ -3,7 +3,7 @@
  * 卡片右侧只是当前值预览（20×20 圆角色块加 HEX 文本、主题名），本身不可编辑，点击入口由卡片承担。
  */
 
-import { Color20Regular, Eye20Regular, Grid20Regular } from '@fluentui/react-icons'
+import { Color20Regular, Eye20Regular, Grid20Regular } from '../../ui/icons.ts'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useSettings } from '../../app/hooks.ts'

@@ -4,7 +4,7 @@
  */
 
 import { Button, Input, Switch } from '@fluentui/react-components'
-import { Alert20Regular, ArrowRedo20Regular, ArrowUndo20Regular } from '@fluentui/react-icons'
+import { Alert20Regular, ArrowRedo20Regular, ArrowUndo20Regular } from '../../ui/icons.ts'
 import { useState, type ReactNode } from 'react'
 import { useSettings, useSettingsService } from '../../app/hooks.ts'
 import { useI18n } from '../../i18n/context.ts'

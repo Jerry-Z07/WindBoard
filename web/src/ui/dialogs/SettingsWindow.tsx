@@ -12,7 +12,7 @@ import {
   PaintBrush16Regular,
   Pen16Regular,
   Settings16Regular,
-} from '@fluentui/react-icons'
+} from '../icons.ts'
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/context.ts'
 import { AboutPage } from '../../settings/pages/AboutPage.tsx'

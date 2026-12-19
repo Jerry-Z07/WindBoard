@@ -3,6 +3,17 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@fluentui/react-icons",
+            "message": "图标从 ui/icons.ts 导入：包根入口会把整个图标包带进 dev 预打包。"
+          }
+        ]
+      }
+    ]
   }
 }

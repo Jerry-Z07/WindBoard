@@ -18,7 +18,7 @@ import {
   ArrowImport20Regular,
   ArrowReset20Regular,
   Info20Regular,
-} from '@fluentui/react-icons'
+} from '../../ui/icons.ts'
 import { useState, type ReactNode } from 'react'
 import { useReminderService, useSettings, useSettingsService } from '../../app/hooks.ts'
 import { useI18n } from '../../i18n/context.ts'

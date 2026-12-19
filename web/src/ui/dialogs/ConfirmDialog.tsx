@@ -13,7 +13,7 @@ import {
   DialogTitle,
   Text,
 } from '@fluentui/react-components'
-import { WarningRegular } from '@fluentui/react-icons'
+import { WarningRegular } from '../icons.ts'
 import { useI18n } from '../../i18n/context.ts'
 
 /** 属性。 */

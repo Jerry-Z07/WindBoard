@@ -6,7 +6,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { Radio, RadioGroup } from '@fluentui/react-components'
-import { DeleteRegular } from '@fluentui/react-icons'
+import { DeleteRegular } from '../icons.ts'
 import { useBoardController, useBoardSnapshot } from '../../app/hooks.ts'
 import type { EraserMode } from '../../tools/tool-settings.ts'
 import { clearSlideProgress, clearSlideThumbMaxOffset, isClearSlideComplete } from '../shell/dock-layout.ts'

@@ -32,7 +32,7 @@ import {
   LockClosedRegular,
   MoreHorizontalRegular,
   SubtractRegular,
-} from '@fluentui/react-icons'
+} from '../icons.ts'
 import {
   useEffect,
   useRef,
