@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/12-19-pixso-design-sync/prd.md", "reason": "按验收标准逐项核对交付物"}
+{"file": ".trellis/tasks/12-19-pixso-design-sync/design.md", "reason": "核对页面架构、令牌映射与验证要求"}
+{"file": ".trellis/tasks/12-19-pixso-design-sync/research/design-facts.md", "reason": "事实源抽样核对（颜色/尺寸/文案）"}
+{"file": "docs/dev/guides/web-port.zh-CN.md", "reason": "核对双端有意差异是否被正确标注"}
+{"file": "docs/dev/guides/glossary.zh-CN.md", "reason": "核对界面文案术语"}
