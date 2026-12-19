@@ -5,7 +5,7 @@
  * （路径命令、填充/描边、文本、变换、状态栈），足以断言绘制顺序与几何参数。
  */
 
-import type { RenderContext2D } from '../../../src/render/canvas-types.ts'
+import type { Path2DLike, RenderContext2D } from '../../../src/render/canvas-types.ts'
 
 /** 变换矩阵快照。 */
 export interface FakeTransform {
@@ -183,7 +183,16 @@ export class FakeContext2D implements RenderContext2D {
     this.ops.push({ op: 'ellipse', args: [x, y, radiusX, radiusY] })
   }
 
-  fill(): void {
+  fill(path?: Path2DLike): void {
+    if (path !== undefined) {
+      // 缓存的 Path2D：路径命令不在本上下文里，测试据 op 名与样式区分。
+      this.ops.push({
+        op: 'fillPath',
+        style: { fillStyle: String(this.fillStyle) },
+        transform: { ...this._transform },
+      })
+      return
+    }
     this.ops.push({
       op: 'fill',
       path: copyPath(this._path),

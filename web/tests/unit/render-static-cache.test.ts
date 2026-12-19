@@ -136,7 +136,7 @@ describe('静态层缓存', () => {
     handle.dispose()
   })
 
-  it('视图变化（平移）会让静态层失效', () => {
+  it('视图变化（平移）直接画主画布，视口停下后重建静态层', () => {
     const canvas = new FakeCanvas({ clientWidth: 400, clientHeight: 300 })
     const offscreen = new FakeCanvas({ clientWidth: 400, clientHeight: 300 })
     const document = makeDocument(20)
@@ -155,10 +155,18 @@ describe('静态层缓存', () => {
 
     handle.renderNow()
     const offscreenContext = contextOf(offscreen)
+    const mainContext = contextOf(canvas)
     expect(backgroundFills(offscreenContext)).toBe(1)
+    expect(backgroundFills(mainContext)).toBe(0)
 
     viewport.panByScreenDelta({ x: 10, y: 0 })
     viewport.updateViewportSize({ x: 400, y: 300 })
+    handle.renderNow()
+    // 视口在动：这一帧直接画主画布，离屏层保持上一帧内容，避免多一次整帧拷贝。
+    expect(backgroundFills(mainContext)).toBe(1)
+    expect(backgroundFills(offscreenContext)).toBe(1)
+
+    // 视口停下：下一帧重建离屏层再贴图。
     handle.renderNow()
     expect(backgroundFills(offscreenContext)).toBe(2)
     handle.dispose()

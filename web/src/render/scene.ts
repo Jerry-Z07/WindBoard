@@ -16,11 +16,11 @@ import {
   getShapeEllipse,
   getShapeRect,
   getShapeStrokeWidth,
-  getStrokeBounds,
 } from '../ink/geometry.ts'
 import type { StrokeOutlineCache } from '../ink/outline.ts'
 import { intersectsWorldBounds } from './bounds.ts'
 import type { RenderContext2D } from './canvas-types.ts'
+import type { StrokePathCache } from './stroke-path-cache.ts'
 import { colorToCss } from './color.ts'
 import {
   drawElementCard,
@@ -69,16 +69,17 @@ export interface SceneSurface {
 }
 
 /**
- * 绘制整帧场景。ctx 的变换由本函数自行设置与还原，调用方无需预设；outlineCache 由调用方跨帧复用（按 viewport.zoom 分桶）。
+ * 绘制整帧场景。ctx 的变换由本函数自行设置与还原；outlineCache 由调用方跨帧复用（按 viewport.zoom 分桶），pathCache 可选（没有 Path2D 的环境传 null）。
  */
 export function drawScene(
   ctx: RenderContext2D,
   sources: RenderSources,
   surface: SceneSurface,
   outlineCache: StrokeOutlineCache,
+  pathCache: StrokePathCache | null = null,
 ): void {
-  drawSceneBase(ctx, sources, surface, outlineCache)
-  drawLivePreview(ctx, sources, surface, outlineCache)
+  drawSceneBase(ctx, sources, surface, outlineCache, pathCache)
+  drawLivePreview(ctx, sources, surface, outlineCache, pathCache)
   // 还原单位变换：上下文可能被调用方复用（离屏导出等），避免状态泄漏。
   ctx.setTransform(1, 0, 0, 1, 0, 0)
 }
@@ -92,6 +93,7 @@ export function drawSceneBase(
   sources: RenderSources,
   surface: SceneSurface,
   outlineCache: StrokeOutlineCache,
+  pathCache: StrokePathCache | null = null,
 ): void {
   const { document, viewport } = sources
 
@@ -130,7 +132,7 @@ export function drawSceneBase(
 
   // 文档墨迹条目（顺序第 2 步）：数组顺序即绘制顺序，未知条目静默跳过。
   for (const item of document.items) {
-    drawInkItem(ctx, item, visibleWorld, zoom, scale, outlineCache)
+    drawInkItem(ctx, item, visibleWorld, zoom, scale, outlineCache, pathCache)
   }
 
   // 笔迹上方元素（顺序第 3 步）。
@@ -155,6 +157,7 @@ export function drawLivePreview(
   sources: RenderSources,
   surface: SceneSurface,
   outlineCache: StrokeOutlineCache,
+  pathCache: StrokePathCache | null = null,
 ): void {
   const { viewport } = sources
   const matrix = viewport.getWorldToScreenMatrix()
@@ -176,7 +179,7 @@ export function drawLivePreview(
   const visibleWorld = viewport.getVisibleWorldBounds()
   const zoom = viewport.zoom
   if (sources.liveStroke !== null) {
-    drawStroke(ctx, sources.liveStroke, visibleWorld, zoom, scale, outlineCache)
+    drawStroke(ctx, sources.liveStroke, visibleWorld, zoom, scale, outlineCache, pathCache)
   }
   if (sources.liveShape !== null) {
     drawShape(ctx, sources.liveShape, visibleWorld)
@@ -226,10 +229,11 @@ function drawInkItem(
   zoom: number,
   devicePixelRatio: number,
   outlineCache: StrokeOutlineCache,
+  pathCache: StrokePathCache | null,
 ): void {
   switch (item.kind) {
     case 'stroke':
-      drawStroke(ctx, item, visibleWorld, zoom, devicePixelRatio, outlineCache)
+      drawStroke(ctx, item, visibleWorld, zoom, devicePixelRatio, outlineCache, pathCache)
       return
     case 'line':
     case 'rect':
@@ -246,6 +250,7 @@ function drawInkItem(
 /**
  * 绘制笔迹：轮廓（含单点圆、变宽胶囊链）全部来自 ink/outline.ts，这里只负责填色；桌面笔迹为整条单色（ink-rendering.zh-CN.md §5），一次 fill() 即可。
  * zoom 与 devicePixelRatio 一起决定轮廓细分容差（0.25 / (zoom × DPR) 世界单位），使折线误差恒为 0.25 设备像素；若按 CSS 像素算，DPR 3 的屏幕上会放大到 0.75 设备像素，放大后边缘出现细碎折角。
+ * 有路径缓存时直接 fill(Path2D)：轮廓点集只在换缩放桶时重建，跳过每帧上千次 lineTo；没有 Path2D 的环境退回逐点建路径。
  */
 function drawStroke(
   ctx: RenderContext2D,
@@ -254,18 +259,24 @@ function drawStroke(
   zoom: number,
   devicePixelRatio: number,
   outlineCache: StrokeOutlineCache,
+  pathCache: StrokePathCache | null,
 ): void {
-  const bounds = getStrokeBounds(stroke)
-  if (bounds === null || !intersectsWorldBounds(bounds, visibleWorld)) {
-    return
-  }
-
   const outline = outlineCache.get(stroke, zoom, devicePixelRatio)
   if (outline === null || outline.points.length < 3) {
     return
   }
+  // 轮廓包围盒由几何层随轮廓一起算出，直接复用，省掉每帧重建骨架包围盒的遍历。
+  if (!intersectsWorldBounds(outline.bounds, visibleWorld)) {
+    return
+  }
 
   ctx.fillStyle = colorToCss(stroke.colorRgba)
+  const path = pathCache === null ? null : pathCache.get(outline)
+  if (path !== null) {
+    ctx.fill(path)
+    return
+  }
+
   ctx.beginPath()
   const first = outline.points[0]
   ctx.moveTo(first.x, first.y)

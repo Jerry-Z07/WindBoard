@@ -59,7 +59,7 @@ export class FakeCanvas implements RenderCanvas, DomCanvasLike {
     return this._context
   }
 
-  getContext(contextId: '2d'): unknown {
+  getContext(contextId: '2d', _options?: { readonly alpha?: boolean }): unknown {
     return contextId === '2d' ? this._context : null
   }
 

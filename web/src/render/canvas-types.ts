@@ -3,6 +3,17 @@
  * 浏览器实现（HTMLCanvasElement 与 CanvasRenderingContext2D）在结构上满足这些接口，因此 createBoardRenderHandle(canvas, …) 可以直接传入真实画布；getContext 返回 unknown，真正的收窄放在渲染句柄的边界处（渲染层唯一接触 DOM 的地方）。
  */
 
+/**
+ * Canvas 2D 路径对象的最小结构（浏览器 `Path2D` 满足）。
+ *
+ * 笔迹轮廓点集不变时把它折成 `Path2D` 缓存起来，填充只需一次 `fill(path)`，不必每帧逐点 `moveTo/lineTo`。
+ */
+export interface Path2DLike {
+  moveTo(x: number, y: number): void
+  lineTo(x: number, y: number): void
+  closePath(): void
+}
+
 /** 2D 上下文（`CanvasRenderingContext2D` 的最小结构视图，只列渲染层实际用到的方法）。 */
 export interface RenderContext2D {
   /** 填充样式。浏览器侧类型为 `string | CanvasGradient | CanvasPattern`，渲染层只写字符串。 */
@@ -54,12 +65,13 @@ export interface RenderContext2D {
     radii?: number | number[],
   ): void
 
-  fill(): void
+  /** 填充当前路径；传路径对象时直接填充该路径（不做 beginPath，路径由调用方缓存）。 */
+  fill(path?: Path2DLike): void
   stroke(): void
   clip(): void
   fillRect(x: number, y: number, width: number, height: number): void
   /**
-   * 把另一块画布或位图按 1:1 贴到目标位置（不缩放）。静态层缓存（static-cache.ts）靠它把离屏画好的整帧贴到主画布上；只声明三参数重载，因为渲染层只按设备像素 1:1 贴图。
+   * 把另一块画布或位图按 1:1 贴到目标位置（不缩放）。
    */
   drawImage(image: unknown, dx: number, dy: number): void
   fillText(text: string, x: number, y: number, maxWidth?: number): void
@@ -96,8 +108,12 @@ export interface RenderCanvas {
   width: number
   /** 后备存储像素高。 */
   height: number
-  /** 取 2D 上下文；渲染层在边界处收窄为 `RenderContext2D`。 */
-  getContext(contextId: '2d'): unknown
+  /**
+   * 取 2D 上下文；渲染层在边界处收窄为 `RenderContext2D`。
+   *
+   * `alpha: false` 让后备存储不带透明通道：主画布每帧都被背景铺满，透明通道只会让合成器多做一次混合。
+   */
+  getContext(contextId: '2d', options?: { readonly alpha?: boolean }): unknown
   /**
    * 带小数的布局矩形（可选；缺省时退回 `clientWidth/clientHeight`）。
    *

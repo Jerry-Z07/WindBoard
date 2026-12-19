@@ -56,7 +56,7 @@
 | `Board/Persistence/Wbix/**` | `persistence/wbix/**` | 互通核心，见 §3.1 |
 | `Rendering/Board/BoardSceneRenderer.cs` | `render/scene.ts`、`render/element-card.ts`、`ink/outline.ts` | Canvas 2D 重实现 |
 | `Rendering/Board/BoardSceneMath.cs` | `ink/geometry.ts` | 笔宽/半径/贝塞尔控制点 |
-| `Rendering/DxSwapChainPanelRenderer*.cs`、`DxDirtyRectCalculator.cs` | `render/render-handle.ts`、`render/frame-scheduler.ts`、`render/static-cache.ts` | rAF 合并、脏区、静态层缓存 |
+| `Rendering/DxSwapChainPanelRenderer*.cs`、`DxDirtyRectCalculator.cs` | `render/render-handle.ts`、`render/frame-scheduler.ts`、`render/static-cache.ts`、`render/stroke-path-cache.ts` | rAF 合并、静态层缓存、Path2D 路径缓存 |
 | `Interaction/BoardInputController/*.cs` | `interaction/pointer-router.ts`、`canvas/board-controller.ts` | 指针决策表 |
 | `Interaction/Tools/{Pen,Shape,Eraser,Select}Tool.cs` | `tools/{pen,shape,eraser,select}-tool.ts` | 工具状态机 |
 | `Interaction/{BoardTool,ToolOptions}.cs` | `tools/tool-settings.ts` | 工具枚举与画笔参数 |
@@ -286,7 +286,7 @@ CI（`.github/workflows/web.yml`）在 push/PR 时自动跑 `lint` → `typechec
 | 选择手柄带方向光标、「角优先于边」；框选矩形补 12% 填充 | `render/selection-handles.ts`、`render/selection.ts`、`styles/overlay.css` | 桌面是 XAML 浮层、无方向光标、框选无填充；网页端补可见性（常量可还原） |
 | 新增 `Ctrl+A` / `Esc` / `Delete` / `Backspace` 键盘路径 | `interaction/shortcuts.ts` + `canvas/board-controller.ts` | 桌面选择操作只在画布浮层按钮上，无键盘入口；按浏览器用户预期补充（用户明确要求加） |
 | 不识别 `Meta` / `Cmd` 组合键 | `interaction/shortcuts.ts` | 避免浏览器把 `Cmd+Z` 当成 `Ctrl+Z` 触发两次 |
-| 静态层缓存门槛按**采样点数**（30k），桌面用脏矩形 | `render/render-handle.ts`、`render/static-cache.ts` | 贴图成本随画布像素走、重绘成本随点数走；宁可少优化也不让缓存更慢 |
+| 静态层缓存默认始终启用（门槛按**采样点数**，0 表示不限），视口变化时直接画主画布；桌面用脏矩形 | `render/render-handle.ts`、`render/static-cache.ts` | 贴图成本随画布像素走、重绘成本随点数走；实测 1 万点文档书写 GPU 进程占用 94%→19%、帧率 31.5→51.8，空文档持平。视口每帧都在变，重建离屏层再加整帧贴图只会多一次拷贝 |
 | DPR 不设固定上限，只按后备存储的单边（16 384）与面积（67 108 864；iOS 16 777 216）反算夹取 | `render/render-handle.ts` | 固定上限（曾为 2）会让 DPR 2.5 / 3 的屏幕用低一倍的后备存储铺满窗口，浏览器再放大画布，笔迹边缘从 1 设备像素变成 2 像素，这就是「网页版笔迹比桌面糊」的根因。夹取只在真的越过浏览器上限时发生，且绝不把 <1 的 DPR 抬高 |
 | 元素卡文案走词表、徽标用 Unicode/Fluent 图标、正文不自动换行（只按换行符裁切） | `render/element-card.ts` | 无 Segoe Fluent Icons 与 DirectWrite 排版引擎；`RenderContext2D` 也不暴露 `measureText`，尺寸配色仍按桌面真值 |
 | 设置为模态 `Dialog` + 侧栏，非独立窗口 | `ui/dialogs/SettingsWindow.tsx` | 浏览器只有一个窗口，无法复刻 `AppWindow` |

@@ -1,12 +1,12 @@
 /**
  * 画布渲染句柄：渲染层唯一接触 DOM 的边界，负责后备存储尺寸（canvas.width = DIP × DPR，越过单边或面积上限时夹取 DPR）、rAF 帧调度、ResizeObserver 尺寸变化与覆盖层补画。
- * 脏矩形与视口交互降质只保留钩子（enableDirtyRect / interactiveQualityScale），分别对应桌面 DxSwapChainPanelRenderer.cs:18-21 的 DirtyRectExtraPixels = 2 与 InteractiveRenderScale = 0.95，实现留待 P5。
+ * 静态层缓存开启时，内容没变的帧只贴图；视口变化（平移/缩放）的帧直接画到主画布，避免「离屏重画 + 整帧贴图」的额外拷贝。
  */
 
 import type { Shape } from '../board/model/shape.ts'
 import type { Stroke, Vec2 } from '../board/model/stroke.ts'
 import { StrokeOutlineCache } from '../ink/outline.ts'
-import type { CanvasLayoutRect, RenderCanvas, RenderContext2D } from './canvas-types.ts'
+import type { CanvasLayoutRect, Path2DLike, RenderCanvas, RenderContext2D } from './canvas-types.ts'
 import { createFrameScheduler, normalizeMaxFps } from './frame-scheduler.ts'
 import {
   drawLivePreview,
@@ -23,6 +23,7 @@ import {
   createStaticLayerCache,
   type OffscreenCanvasFactory,
 } from './static-cache.ts'
+import { createStrokePathCache } from './stroke-path-cache.ts'
 
 export type { SceneSurface } from './scene.ts'
 export type { SelectionOverlay } from './selection.ts'
@@ -57,10 +58,11 @@ export const MAX_CANVAS_BACKING_AREA_PIXELS = 67_108_864
 export const MAX_CANVAS_AREA_PIXELS = 16_777_216
 
 /**
- * 静态层缓存的默认启用门槛（采样点数）。1600×795 视口、DPR 1.5、软件光栅化实测（ms/帧 p50）：30k 点贴图 2.4、重绘 5.6，120k 点 6.7、23.1，交点约 13k 点；取 30000 是因为贴图成本随画布像素涨、重绘成本随点数涨，4K 窗口下贴图会涨几倍。
- * 门槛按点数而非条目数，理由见 countScenePoints。
+ * 静态层缓存的默认启用门槛（采样点数）。
+ *
+ * 默认 0（始终启用）：静态层把文档与背景画进离屏画布，内容不变的帧只做一次整帧贴图加实时预览；浏览器实测 1 万点文档书写时 GPU 进程占用从 94% 降到 19%、帧率从 31.5 升到 51.8，空文档书写持平。门槛按点数而非条目数，理由见 countScenePoints。
  */
-export const DEFAULT_STATIC_CACHE_THRESHOLD_POINTS = 30_000
+export const DEFAULT_STATIC_CACHE_THRESHOLD_POINTS = 0
 
 /** 后备存储像素尺寸。 */
 export interface BackingStoreSize {
@@ -73,15 +75,11 @@ export interface RenderHandleOptions {
   /** 最大帧率（缺省 60，对应桌面 `MaxInteractiveFps`，`BoardCanvasControl.xaml.cs:26`）。 */
   maxFps?: number
   /**
-   * 脏矩形局部重绘开关，默认 false 即整帧重绘；P1.4 只保留钩子，置 true 也不改变行为，实现留待 P5（桌面参照 DxSwapChainPanelRenderer.cs:157-230）。
-   */
-  enableDirtyRect?: boolean
-  /**
    * 视口交互降质系数钩子，默认 1；桌面在连续平移/缩放时用 0.95（DxSwapChainPanelRenderer.cs:21），实现留待 P5。
    */
   interactiveQualityScale?: number
   /**
-   * 静态层缓存启用门槛（采样点数，见 countScenePoints），默认 30000：命中时每帧一次全屏贴图（软件光栅化约 7ms），未命中时整帧重绘（约 0.24µs/点），交点约 30k；传 0 始终启用，传 Number.POSITIVE_INFINITY 禁用。
+   * 静态层缓存启用门槛（采样点数，见 countScenePoints），默认 0 即始终启用；传 Number.POSITIVE_INFINITY 禁用。
    */
   staticCacheThresholdPoints?: number
   /**
@@ -122,8 +120,9 @@ export function createBoardRenderHandle(
   options: RenderHandleOptions = {},
 ): BoardRenderHandle {
   // 唯一的 DOM 收窄点：`getContext('2d')` 在结构化接口里是 `unknown`。
-  const context = canvas.getContext('2d') as RenderContext2D | null
+  const context = canvas.getContext('2d', { alpha: false }) as RenderContext2D | null
   const outlineCache = new StrokeOutlineCache()
+  const pathCache = createStrokePathCache(createDomPath2D)
   const maxFps = normalizeMaxFps(options.maxFps)
   const staticCacheThresholdPoints =
     options.staticCacheThresholdPoints ?? DEFAULT_STATIC_CACHE_THRESHOLD_POINTS
@@ -132,6 +131,8 @@ export function createBoardRenderHandle(
   )
   /** 上一帧的静态层指纹；`null` 表示还没有画过。 */
   let staticSignature: number | null = null
+  /** 上一帧的世界→屏幕矩阵：视口在动时跳过离屏层，直接画主画布。 */
+  let lastViewportMatrix: ViewportMatrix | null = null
   let disposed = false
   let surface: SceneSurface = { pixelWidth: 1, pixelHeight: 1, devicePixelRatio: 1 }
   /** 已经写进画布内联样式的位移（CSS 像素），用于把 `getBoundingClientRect()` 读数还原成布局原点。 */
@@ -152,7 +153,8 @@ export function createBoardRenderHandle(
     if (shouldUseStaticCache()) {
       drawCachedFrame()
     } else {
-      drawScene(context, sources, surface, outlineCache)
+      drawScene(context, sources, surface, outlineCache, pathCache)
+      lastViewportMatrix = sources.viewport.getWorldToScreenMatrix()
     }
 
     // 覆盖层最后画：选择框/手柄/marquee 永远在场景与实时预览之上。
@@ -169,7 +171,10 @@ export function createBoardRenderHandle(
     )
   }
 
-  /** 用静态层缓存画一帧：必要时重画离屏层，然后贴图 + 实时预览。 */
+  /**
+   * 用静态层缓存画一帧：必要时重画离屏层，然后整帧贴图 + 实时预览。
+   * 视口变化（平移/缩放）的帧直接画主画布：这些帧本来就要重画全部内容，再经离屏层只会多一次整帧拷贝。
+   */
   function drawCachedFrame(): void {
     if (staticCache === null || context === null) {
       return
@@ -184,17 +189,29 @@ export function createBoardRenderHandle(
     const staticContext = staticCache.prepare(surface)
     if (staticContext === null) {
       // 环境不支持离屏画布：这一帧退回整帧重绘，别把画面留白
-      drawScene(context, sources, surface, outlineCache)
+      drawScene(context, sources, surface, outlineCache, pathCache)
       return
     }
-    if (staticCache.resized || signature !== staticSignature) {
-      drawSceneBase(staticContext, sources, surface, outlineCache)
+    const matrix = sources.viewport.getWorldToScreenMatrix()
+    const viewportChanged =
+      lastViewportMatrix !== null && !isSameViewportMatrix(lastViewportMatrix, matrix)
+    const staticInvalidated = staticCache.resized || signature !== staticSignature
+    if (staticInvalidated) {
+      if (viewportChanged) {
+        drawScene(context, sources, surface, outlineCache, pathCache)
+        lastViewportMatrix = matrix
+        // 视口再停下时重新建静态层（下一帧走下面的重画分支）。
+        staticSignature = null
+        return
+      }
+      drawSceneBase(staticContext, sources, surface, outlineCache, pathCache)
       staticSignature = signature
     }
     // 贴图必须在单位变换下做：离屏层与目标画布是同一套设备像素
     context.setTransform(1, 0, 0, 1, 0, 0)
     context.drawImage(staticCache.canvas, 0, 0)
-    drawLivePreview(context, sources, surface, outlineCache)
+    drawLivePreview(context, sources, surface, outlineCache, pathCache)
+    lastViewportMatrix = matrix
   }
 
   /**
@@ -315,8 +332,37 @@ export function createBoardRenderHandle(
       resizeObserver?.disconnect()
       scheduler.dispose()
       outlineCache.clear()
+      pathCache.clear()
     },
   }
+}
+
+/** 世界→屏幕矩阵的 6 个分量（仿射变换）。 */
+interface ViewportMatrix {
+  readonly a: number
+  readonly b: number
+  readonly c: number
+  readonly d: number
+  readonly e: number
+  readonly f: number
+}
+
+/** 逐分量比较视口矩阵：视口目前只有缩放与平移，仍按完整矩阵比较，以后引入旋转不会漏判。 */
+function isSameViewportMatrix(first: ViewportMatrix, second: ViewportMatrix): boolean {
+  return (
+    first.a === second.a &&
+    first.b === second.b &&
+    first.c === second.c &&
+    first.d === second.d &&
+    first.e === second.e &&
+    first.f === second.f
+  )
+}
+
+/** 用浏览器 Path2D 建路径；Node 单测没有该构造函数时返回 null，绘制退回逐点建路径。 */
+function createDomPath2D(): Path2DLike | null {
+  const scope = globalThis as unknown as { Path2D?: new () => Path2DLike }
+  return typeof scope.Path2D === 'function' ? new scope.Path2D() : null
 }
 
 /**
